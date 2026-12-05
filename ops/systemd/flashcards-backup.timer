@@ -1,0 +1,10 @@
+[Unit]
+Description=Flashcards nightly backup
+
+[Timer]
+OnCalendar=*-*-* 04:20
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target

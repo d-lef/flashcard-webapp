@@ -1,0 +1,9 @@
+[Unit]
+Description=Flashcards: nightly copy of the Supabase data (also keeps the free project awake)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=daniel
+EnvironmentFile=/home/daniel/projects/flashcard-webapp/.env
+ExecStart=/usr/bin/python3 /home/daniel/projects/flashcard-webapp/ops/backup.py
