@@ -69,7 +69,7 @@ What has to be kept, whatever else changes:
 
 ## 5. Decision: Supabase or Daniel's server
 
-**Recommendation: stay on Supabase, and add two small jobs on the server**: a daily request that keeps the project awake, and a nightly export of all the data to the server (and Drive).
+**Decided 6 Dec 2026 (Daniel): stay on Supabase.** Recommended: stay on Supabase, and add two small jobs on the server**: a daily request that keeps the project awake, and a nightly export of all the data to the server (and Drive).
 
 | | Stay on Supabase + keep-awake + nightly backup | Move to the server |
 |---|---|---|
@@ -84,22 +84,50 @@ The server adds no benefit Даша would notice, and costs the one thing that m
 
 ## 6. Claude tools for Даша
 
-Даша uses Claude in the iPhone app. Her Claude gets four tools, served by her existing LifeOS connector (no new connector to add), reading and writing this app's database directly:
+Даша uses Claude in the iPhone app. Her Claude gets six tools, served by her existing LifeOS connector (no new connector to add) from Daniel's own server, reading and writing this app's Supabase database directly. Design: `docs/prd/0010-cards.md` in the LifeOS repo.
 
-- **cards_view**: her decks and how many cards are new or due; or one deck's cards; or a search before adding.
-- **cards_add**: add one or many cards; skips duplicates across all decks and says what it skipped.
-- **cards_update**: fix a card's text, move it to another deck, delete it. Never touches the schedule.
-- **cards_check**: a tidy-up report: duplicates, empty sides, swapped sides.
+| Tool | What it does |
+|---|---|
+| **cards_view** | Her decks with new and due counts; one deck's cards; a search across all decks |
+| **cards_add** | Add one or many cards; an irregular or phrasal verb made the app's way (below); duplicates skipped |
+| **cards_update** | Fix a card's text, move it to another deck, delete it. Never touches the schedule |
+| **cards_deck** | Create, rename, or delete an empty deck |
+| **cards_stats** | Due today, overdue, next 7 days; the hardest cards; days studied and % remembered in the last 30 days |
+| **cards_check** | A tidy-up report: duplicates, empty sides, swapped sides |
 
-The language work is Claude's own, in the app: reading words off a photo of a book page, taking a dictated list, choosing the right meaning, writing the clarifier, splitting one word into several cards for its senses or forms. Design: `docs/prd/0010-cards.md` in the LifeOS repo.
+The language work is Claude's own, in the app: reading words off a photo, taking a dictated list, choosing the meaning, writing the clarifier.
 
-Scenarios:
+**Duplicates.** A card is skipped when its front (with its clarifier) or its English back is already in any deck. The same word with another clarifier is added and named (*подходить (о цвете)* next to *подходить (об одежде)*), so Claude can say "you also have…".
+
+**The method, for her Claude.** A short note on how the app schedules (SM-2, what Good/Again do, why daily beats long sessions, and that a card forgotten again and again is usually a card to reword) sits in the connector's instructions, not in a seventh tool: it is a few sentences, so every conversation with the card tools has it without Claude having to fetch it.
+
+### Structured entry: the app's helpers, through Claude
+
+The app has two helpers for entering words with structure, each backed by a ready list kept in the database:
+
+| Helper in the app | List | What one entry becomes |
+|---|---|---|
+| **Irregular verbs** | `irregular_verbs`, 111 verbs (infinitive, past simple, past participle, Russian) | **3 cards**: *идти (infinitive)* → *to go*, *идти (past simple)* → *went*, *идти (past participle)* → *gone* |
+| **Phrasal verbs** | `verbs_governance`, 235 phrasal and prepositional verbs | **1 card**: its Russian meaning → *to give up* / *to account for something* |
+
+Other entry aids: the translate button (suggests English for a Russian word), the duplicate warning, and each card's type (flip only, or flip and type).
+
+Through Claude: `cards_add` takes `{irregular: "go"}` or `{phrasal: "give up"}` and makes exactly the cards the app makes, from the same lists. An irregular verb missing from the list is added to it when Claude gives its forms, so the list grows and the app's own helper knows the verb too. A verb form card's back may equal another form's (*bent*, *bent*); that is not treated as a duplicate.
+
+**Do the in-app helpers stay? Yes, for now.** They cost nothing to keep, they share the lists the Claude tools now use, and they are the fallback when she adds a word without Claude. Whether to remove them is a question for the interface redesign.
+
+### Scenarios
 1. *Photo*: she photographs a page with underlined words → Claude reads them, proposes cards (Russian front with clarifier, English back), checks duplicates, adds them to the book's deck.
 2. *Voice*: "add 'to give a lift' and 'passer-by' to Hamlet" → added, or "already in Little Women".
-3. *Tidy*: "clean up my cards" → the check report, then fixes she agrees to.
-4. *Forms and senses*: "add 'fit'" → Claude asks or proposes one card per sense she means (*подходить (об одежде)*, *помещаться*), not one card with three meanings.
+3. *An irregular verb*: "add 'slay'" → three cards (infinitive, past simple, past participle) in the app's format; the verb joins the app's list.
+4. *A phrasal verb*: "add 'give up'" → one card from the app's list.
+5. *Senses*: "add 'fit'" → Claude proposes one card per sense she means, each with its clarifier, not one card with three meanings.
+6. *Fix and move*: "that card about the slippers should say тапки", "move the Alice words to a new deck 'Books'" → edited and moved; the schedule is kept.
+7. *Decks*: "rename Сериалы to Series", "make a deck for Little Women", "delete the empty deck".
+8. *How am I doing*: "what's due, which words do I keep forgetting?" → today's load, the hardest cards, and proposals to reword them (split, a clearer clarifier, a one-word answer), changed only when she agrees.
+9. *Tidy*: "clean up my cards" → the check report, then the fixes she agrees to.
 
-**Not yet**: example sentences need a new field and a small app change (shown after the card is turned), so the typing check still compares only the answer. Waits for Daniel.
+**Not yet**: example sentences on cards (a new field and a small app change, shown after the card is turned so typing still checks only the answer). Waits for Daniel.
 
 ## 7. Next, in order
 1. Restore the database (Daniel's login) → full export of every table before any change.
