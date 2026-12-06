@@ -38,6 +38,9 @@ class FlashcardApp {
 
         // Populate phrasal verbs table (one-time setup)
         this.initializePhrasalVerbs();
+
+        // Show changes made elsewhere (her Claude, another device) without a restart
+        this.setupLiveRefresh();
     }
 
     setupEventListeners() {
@@ -441,7 +444,68 @@ class FlashcardApp {
         document.getElementById('duplicate-warning-modal').classList.remove('active');
     }
 
+    // --- Live refresh -------------------------------------------------------
+    // The app reads the database at start; cards added through Claude (or on another
+    // device) must appear without reopening it. It re-reads when the app comes back
+    // to the screen and every minute while it is on screen. A refresh never touches a
+    // study session or a half-filled form: it waits and is applied on the next list view.
+    setupLiveRefresh() {
+        this.pendingRefresh = false;
+        this.refreshing = false;
+        const onScreen = () => { if (document.visibilityState === 'visible') this.refreshFromServer(); };
+        document.addEventListener('visibilitychange', onScreen);
+        window.addEventListener('focus', onScreen);
+        window.addEventListener('pageshow', onScreen);
+        window.addEventListener('online', onScreen);
+        this.liveRefreshTimer = setInterval(onScreen, 60 * 1000);
+    }
+
+    isSafeToRefresh(view) {
+        return ['overview', 'decks', 'deck', 'settings'].includes(view);
+    }
+
+    async refreshFromServer() {
+        if (this.refreshing || typeof storage === 'undefined' || !storage.refreshFromServer) return;
+        if (!this.isSafeToRefresh(this.getCurrentView())) {
+            this.pendingRefresh = true;
+            return;
+        }
+        this.refreshing = true;
+        try {
+            const changed = await storage.refreshFromServer();
+            this.pendingRefresh = false;
+            const view = this.getCurrentView();
+            if (changed && this.isSafeToRefresh(view)) this.rerenderAfterRefresh(view);
+        } catch (error) {
+            console.error('Live refresh failed:', error);
+        } finally {
+            this.refreshing = false;
+        }
+    }
+
+    async rerenderAfterRefresh(view) {
+        if (view === 'deck' && this.currentDeck) {
+            const decks = await storage.loadDecks();
+            const same = decks.find(d => d.id === this.currentDeck.id);
+            if (!same) {
+                this.currentDeck = null;
+                this.showView('decks');
+                return;
+            }
+            this.currentDeck = same;
+            this.renderDeckView();
+        } else if (view === 'overview') {
+            this.renderOverview();
+        } else if (view === 'decks') {
+            this.renderDecks();
+        }
+        this.updateStats();
+    }
+
     showView(viewName) {
+        if (this.pendingRefresh && this.isSafeToRefresh(viewName)) {
+            setTimeout(() => this.refreshFromServer(), 0);
+        }
         document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
         

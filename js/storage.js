@@ -304,6 +304,30 @@ class Storage {
         return window.supabaseService.generateUUID();
     }
 
+    // Re-read everything from Supabase so changes made elsewhere (her Claude, another
+    // device) show up. Changes still waiting in the offline queue are sent first; if
+    // they can't be sent, nothing is replaced, so an unsynced review is never lost.
+    // Returns true only when the data actually changed.
+    async refreshFromServer() {
+        if (this.isTestingMode() || !this.isInitialized || !window.supabaseService) return false;
+        const service = window.supabaseService;
+        if (service.syncQueue && service.syncQueue.length > 0) {
+            if (!service.isOnline) return false;
+            await service.processSyncQueue();
+            if (service.syncQueue.length > 0) return false;
+        }
+        const fresh = await service.syncDecks();
+        if (!fresh) return false;
+        if (JSON.stringify(fresh) === JSON.stringify(this.decks)) {
+            this.lastSyncTime = Date.now();
+            return false;
+        }
+        this.decks = fresh;
+        this.saveToLocalStorage('decks', this.decks);
+        this.lastSyncTime = Date.now();
+        return true;
+    }
+
     // Force sync with Supabase
     async forcSync() {
         // SAFETY: Never sync in test mode to protect user data

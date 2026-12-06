@@ -85,7 +85,8 @@ class SupabaseService {
                         due_date,
                         last_reviewed,
                         created_at,
-                        updated_at
+                        updated_at,
+                        card_type
                     )
                 `);
             
@@ -123,6 +124,7 @@ class SupabaseService {
                 lastReviewed: card.last_reviewed,
                 createdAt: card.created_at,
                 updatedAt: card.updated_at,
+                card_type: card.card_type || 'flip_type',
                 // Legacy fields for compatibility
                 easeFactor: card.ease,
                 repetitions: card.reps,

@@ -28,7 +28,7 @@ What has to be kept, whatever else changes:
 - Dates are the phone's local date (a midnight bug was fixed in March 2026).
 - **A session**: all new cards first, then due and overdue cards, up to 50 per session. No daily limit on new cards.
 - **Within a session** a failed card is put back later in the same session until it is answered right (relearning in place).
-- **Two ways to answer**: flip the card (see Russian, recall English, grade yourself) or type the English (checked; typing wrong or "Hard" counts as a fail). Each card is "flip only" or "flip and type" (stored); flip-and-type cards get one of the two at random. Cards added through Claude are flip and type.
+- **Two ways to answer**: flip the card (see Russian, recall English, grade yourself) or type the English (checked; typing wrong or "Hard" counts as a fail). Each card is "flip only" or "flip and type" (stored and loaded); flip-and-type cards get one of the two at random. Cards added through Claude are flip and type.
 - **Direction**: the front is Russian (with a clarifier in brackets when a word has several meanings, e.g. *подходить (об одежде)*), the back is English, verbs with "to". She is asked to produce the English, which is the harder and more useful direction.
 - **Streak and calendar**: a day counts when every due card was done; the calendar shows those days green.
 - **Built-in lists**: irregular verbs (111) and phrasal/prepositional verbs (235) can be turned into cards.
@@ -54,7 +54,7 @@ What has to be kept, whatever else changes:
 1. **The database pauses.** Free Supabase projects pause after 7 days without requests, i.e. exactly when Даша takes a break. It was paused on 16 Nov 2026 and many times before. Restorable within 90 days; after that only a download.
 2. **No backup of our own.** The only copies are Supabase and her phone.
 3. **The database is open to anyone.** The app's key is public in this public repo, and the app works without a login, so anyone who reads the code can read or delete the cards. Confirmed 6 Dec 2026 (a test deck was created and deleted with the public key). Cannot be locked without adding a login to the app; the decision is Daniel's (LifeOS item 1164). Until then the nightly copy limits any loss to one day.
-4. ~~"Flip only" is not saved.~~ Wrong in the first draft: the card type is stored (`cards.card_type`; on 6 Dec 515 cards were flip and type, 1 flip only).
+4. ~~"Flip only" is not kept.~~ **Fixed 6 Dec 2026.** The card type was saved (`cards.card_type`) but the app never read it back, so after a reload every card was "flip and type" again. The app now loads it.
 5. A dead server service from the February move kept restarting (fixed 5 Dec 2026).
 
 **Method**
@@ -66,7 +66,7 @@ What has to be kept, whatever else changes:
 9. No example sentences; the back has to stay the bare answer because the typing mode checks it.
 10. The interface has not changed in a long time; a redesign waits for Daniel's thoughts.
 11. The code carries a lot of debugging and test-mode machinery from early development, which makes changes slower and riskier.
-12. **Cards added through Claude don't appear in an open app.** The app reads the database only when it starts (`storage.initialize`); `forcSync` exists but nothing calls it. Seen 6 Dec 2026: the new deck *Статьи* (17 cards from her Claude) was missing until the app was reopened. **Proposal, not built (waits for Daniel's yes):** refresh from the database when the app comes back to the foreground (`visibilitychange`), keeping the phone copy when offline; bump the service worker version.
+12. ~~Cards added through Claude don't appear in an open app.~~ **Fixed 6 Dec 2026** (Daniel: any data change shows in the interface in real time). The app re-reads the database when it comes back to the screen and every minute while it is on screen. It never changes a study session or a half-filled form; the refresh waits and lands on the next list screen. Changes waiting in the offline queue are sent first, and if they can't be, nothing is replaced. Tested end to end: `tests/test_live_refresh.py`. Supabase's live push (realtime) was not used: it needs a change to the database's settings and gives nothing she would notice over a refresh on return.
 
 ## 5. Decision: Supabase or Daniel's server
 
@@ -131,8 +131,7 @@ Through Claude: `cards_add` takes `{irregular: "go"}` or `{phrasal: "give up"}` 
 **Not yet**: example sentences on cards (a new field and a small app change, shown after the card is turned so typing still checks only the answer). Waits for Daniel.
 
 ## 7. Next, in order
-*Done 6 Dec 2026: restored; full copy taken (13 decks, 516 cards, every February card present); nightly copy on; access checked (open, item 1164); Claude tools live on Даша's connector.*
+*Done 6 Dec 2026: restored; full copy taken (13 decks, 516 cards, every February card present); nightly copy on; access checked (open, item 1164); Claude tools live on Даша's connector; the open app refreshes by itself; "flip only" is kept.*
 1. A login for the app, if Daniel decides so (problem 3).
-2. Refresh the open app when it returns to the foreground (problem 12), if Daniel agrees.
-3. Method fixes (Hard as a pass, reviews first, a daily cap on new cards), after Daniel agrees.
-4. Interface: after Daniel's thoughts.
+2. Method fixes (Hard as a pass, reviews first, a daily cap on new cards), after Daniel agrees.
+3. Interface: after Daniel's thoughts.

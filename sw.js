@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flashcard-app-v40-pwa-fix';
+const CACHE_NAME = 'flashcard-app-v41-live-refresh';
 const urlsToCache = [
   './',
   './css/styles.css',
