@@ -66,6 +66,7 @@ What has to be kept, whatever else changes:
 9. No example sentences; the back has to stay the bare answer because the typing mode checks it.
 10. The interface has not changed in a long time; a redesign waits for Daniel's thoughts.
 11. The code carries a lot of debugging and test-mode machinery from early development, which makes changes slower and riskier.
+12. **Cards added through Claude don't appear in an open app.** The app reads the database only when it starts (`storage.initialize`); `forcSync` exists but nothing calls it. Seen 6 Dec 2026: the new deck *Статьи* (17 cards from her Claude) was missing until the app was reopened. **Proposal, not built (waits for Daniel's yes):** refresh from the database when the app comes back to the foreground (`visibilitychange`), keeping the phone copy when offline; bump the service worker version.
 
 ## 5. Decision: Supabase or Daniel's server
 
@@ -132,5 +133,6 @@ Through Claude: `cards_add` takes `{irregular: "go"}` or `{phrasal: "give up"}` 
 ## 7. Next, in order
 *Done 6 Dec 2026: restored; full copy taken (13 decks, 516 cards, every February card present); nightly copy on; access checked (open, item 1164); Claude tools live on Даша's connector.*
 1. A login for the app, if Daniel decides so (problem 3).
-2. Method fixes (Hard as a pass, reviews first, a daily cap on new cards), after Daniel agrees.
-3. Interface: after Daniel's thoughts.
+2. Refresh the open app when it returns to the foreground (problem 12), if Daniel agrees.
+3. Method fixes (Hard as a pass, reviews first, a daily cap on new cards), after Daniel agrees.
+4. Interface: after Daniel's thoughts.
