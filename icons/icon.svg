@@ -1,22 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4a7dff"/>
-      <stop offset="1" stop-color="#2346c8"/>
-    </linearGradient>
-    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0b1f6b" flood-opacity="0.35"/>
-    </filter>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g transform="translate(256 262) scale(1.25)">
-    <rect x="-118" y="-82" width="236" height="164" rx="26" fill="#ffffff" opacity="0.35" transform="rotate(-10) translate(-14 -30)"/>
-    <g transform="rotate(5)" filter="url(#sh)">
-      <rect x="-124" y="-84" width="248" height="168" rx="28" fill="#ffffff"/>
-      <rect x="-88" y="-40" width="132" height="22" rx="11" fill="#2346c8"/>
-      <rect x="-88" y="2" width="92" height="18" rx="9" fill="#b9c8f5"/>
-      <circle cx="78" cy="38" r="34" fill="#34c759"/>
-      <path d="M62 38 l11 12 l22 -24" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<!-- Based on "vocabulary" from SVG Repo (svgrepo.com), recoloured -->
+<rect width="1024" height="1024" rx="0" fill="#FFFFFF"/>
+<g transform="translate(512 512) scale(1.12) translate(-505.5 -512.5)"><path d="M151.030079 245.003811m87.370885-15.641802l371.345951-66.481183q87.370885-15.641802 103.012687 71.729084l77.957008 435.446807q15.641802 87.370885-71.729084 103.012687l-371.34595 66.481184q-87.370885 15.641802-103.012688-71.729084l-77.957007-435.446807q-15.641802-87.370885 71.729083-103.012688Z" fill="#A8C7FA"/>
+<path d="M307.34 244.11m88.76 0l377.25 0q88.76 0 88.76 88.76l0 442.37q0 88.76-88.76 88.76l-377.25 0q-88.76 0-88.76-88.76l0-442.37q0-88.76 88.76-88.76Z" fill="#4285F4"/>
+<path d="M721.29 680.35a30 30 0 0 1-27.38-17.72L584.73 419.57 475.54 662.63a30 30 0 1 1-54.73-24.58l116.62-259.62a51.85 51.85 0 0 1 94.59 0l116.62 259.62a30 30 0 0 1-27.35 42.3z" fill="#FFFFFF"/>
+<path d="M566.1 588.06h-72.34a30 30 0 0 1 0-60h72.34a30 30 0 0 1 0 60zM759.24 790.09H409.88a30 30 0 0 1 0-60h349.36a30 30 0 0 1 0 60z" fill="#FFFFFF"/></g>
 </svg>
