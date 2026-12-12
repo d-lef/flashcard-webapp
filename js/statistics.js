@@ -317,10 +317,36 @@ class Statistics {
         const startDate = this.getLocalDateString(new Date(this.currentYear, this.currentMonth, 1));
         const endDate = this.getLocalDateString(new Date(this.currentYear, this.currentMonth + 1, 0));
 
-        const monthStats = await this.getMergedReviewStats(startDate, endDate);
+        // Draw at once from what is already known (this month's last answer, or the
+        // phone's own record), then again if the database says something different.
+        const key = `${startDate}|${endDate}`;
+        this.monthCache = this.monthCache || {};
+        const year = this.currentYear, month = this.currentMonth;
+        const draw = stats => {
+            this.currentYear = year; this.currentMonth = month;
+            this.renderCalendarToContainer(container, stats, isCompact);
+        };
+        const known = this.monthCache[key] || this.getLocalOnlyStats(startDate, endDate);
+        draw(known);
+        container.dataset.month = key;
 
-        // Render to the specified container
-        this.renderCalendarToContainer(container, monthStats, isCompact);
+        const monthStats = await this.getMergedReviewStats(startDate, endDate);
+        this.monthCache[key] = monthStats;
+        if (container.dataset.month === key && JSON.stringify(monthStats) !== JSON.stringify(known)) {
+            draw(monthStats);
+        }
+    }
+
+    getLocalOnlyStats(startDate, endDate) {
+        try {
+            const local = JSON.parse(localStorage.getItem('flashcard_app_review_stats') || '{}');
+            return Object.entries(local)
+                .filter(([day]) => day >= startDate && day <= endDate)
+                .map(([day, st]) => ({ day, reviews: st.reviews || 0, correct: st.correct || 0,
+                                       all_due_completed: st.all_due_completed === true ? true : null }));
+        } catch (e) {
+            return [];
+        }
     }
 
     async getMergedReviewStats(startDate, endDate) {

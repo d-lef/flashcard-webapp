@@ -1,7 +1,8 @@
 class Settings {
     constructor() {
         this.settings = {
-            theme: 'light',
+            theme: 'system', // 'system' follows the phone; 'light' or 'dark' fixed
+            themeVersion: 2,
             language: 'ru',
             testingMode: false
         };
@@ -25,7 +26,14 @@ class Settings {
             const saved = localStorage.getItem('flashcard_settings');
             if (saved) {
                 try {
-                    this.settings = { ...this.settings, ...JSON.parse(saved) };
+                    const parsed = JSON.parse(saved);
+                    // Before 12 Dec 2026 'light' was simply the default: it now means "as on the phone".
+                    // A dark theme chosen on purpose is kept.
+                    if (!parsed.themeVersion) {
+                        if (parsed.theme !== 'dark') parsed.theme = 'system';
+                        parsed.themeVersion = 2;
+                    }
+                    this.settings = { ...this.settings, ...parsed };
                 } catch (parseError) {
                     console.error('Failed to parse saved settings:', parseError);
                 }
@@ -47,11 +55,11 @@ class Settings {
     
     initializeUI() {
         // Set initial toggle states
-        const themeToggle = document.getElementById('theme-toggle');
+        const themeSelect = document.getElementById('theme-select');
         const langToggle = document.getElementById('lang-toggle');
         const testingToggle = document.getElementById('testing-toggle');
-        if (themeToggle) {
-            themeToggle.checked = this.settings.theme === 'dark';
+        if (themeSelect) {
+            themeSelect.value = this.settings.theme;
         }
 
         if (langToggle) {
@@ -65,11 +73,15 @@ class Settings {
     
     setupEventListeners() {
         // Theme toggle
-        const themeToggle = document.getElementById('theme-toggle');
-        if (themeToggle) {
-            themeToggle.addEventListener('change', (e) => {
-                this.setTheme(e.target.checked ? 'dark' : 'light');
-            });
+        const themeSelect = document.getElementById('theme-select');
+        if (themeSelect) {
+            themeSelect.addEventListener('change', (e) => this.setTheme(e.target.value));
+        }
+        // "As on the phone": follow iOS when it switches between light and dark
+        if (window.matchMedia) {
+            const mq = window.matchMedia('(prefers-color-scheme: dark)');
+            const onChange = () => { if (this.settings.theme === 'system') this.applyTheme(); };
+            if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
         }
         
         // Language toggle
@@ -196,7 +208,9 @@ class Settings {
     
     applyTheme() {
         const body = document.body;
-        if (this.settings.theme === 'dark') {
+        const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const dark = this.settings.theme === 'dark' || (this.settings.theme === 'system' && systemDark);
+        if (dark) {
             body.setAttribute('data-theme', 'dark');
         } else {
             body.removeAttribute('data-theme');

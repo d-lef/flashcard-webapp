@@ -106,7 +106,7 @@ def main():
         page.evaluate("app.currentDeck = storage.decks[0]; app.showView('deck')")
         page.evaluate("app.editCard('00000000-0000-0000-0000-000000000002')")
         page.wait_for_timeout(300)
-        page.evaluate("document.getElementById('edit-card-type-toggle').checked = true; app.saveEditedCard()")
+        page.click("#edit-type-segments button[data-type='flip_type']"); page.evaluate("app.saveEditedCard()")
         page.wait_for_timeout(800)
         sent = [json.loads(w[2]) for w in db.writes if w[1] == "cards" and w[0] in ("PATCH", "POST") and w[2]]
         sent = [r for b in sent for r in (b if isinstance(b, list) else [b])]
@@ -138,6 +138,38 @@ def main():
               and "partial-study" not in cls[2] and "complete-study" not in cls[2], cls)
         check("the calendar has a legend for both", page.locator(".calendar-legend .partial-study").count() == 1
               and page.locator(".calendar-legend .complete-study").count() == 1)
+
+        # --- search: one tap opens the card, Back returns to the results
+        page.evaluate("app.showView('overview')")
+        page.fill("#global-search-input", "betrayal")
+        page.wait_for_selector(".search-result-item", timeout=5000)
+        check("search results are a plain list: no icon, no pencil",
+              page.locator(".search-result-icon").count() == 0 and page.locator(".search-edit-btn").count() == 0)
+        page.click(".search-result-item")
+        page.wait_for_timeout(300)
+        check("one tap on a result opens the card", page.evaluate("app.getCurrentView()") == "edit-card")
+        page.click("#back-to-deck-from-edit")
+        page.wait_for_timeout(400)
+        check("Back returns to the overview with the results still there",
+              page.evaluate("app.getCurrentView()") == "overview"
+              and page.input_value("#global-search-input") == "betrayal"
+              and page.is_visible(".search-result-item"))
+        page.click(".search-result-item"); page.wait_for_timeout(300)
+        page.click("#save-edited-card"); page.wait_for_timeout(400)
+        check("Save returns there too", page.evaluate("app.getCurrentView()") == "overview" and page.is_visible(".search-result-item"))
+
+        # --- theme: follows the phone by default
+        check("the theme follows the phone by default", page.evaluate("settings.settings.theme") == "system"
+              and page.input_value("#theme-select") == "system")
+        page.emulate_media(color_scheme="dark"); page.wait_for_timeout(200)
+        check("the phone switches to dark: the app follows", page.evaluate("document.body.getAttribute('data-theme')") == "dark")
+        page.emulate_media(color_scheme="light"); page.wait_for_timeout(200)
+        check("and back to light", page.evaluate("document.body.getAttribute('data-theme')") is None)
+
+        # --- no hover styles on touch
+        hover_rules = page.evaluate("""[...document.styleSheets].flatMap(ss => { try { return [...ss.cssRules]; } catch (e) { return []; } })
+            .filter(r => r.selectorText && r.selectorText.includes(':hover')).length""")
+        check("no hover rule applies outside (hover: hover)", hover_rules == 0, hover_rules)
 
         check("no page errors", not errors, errors)
         browser.close()

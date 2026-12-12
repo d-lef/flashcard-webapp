@@ -147,7 +147,7 @@ class FlashcardApp {
         document.getElementById('save-new-card').addEventListener('click', () => this.saveNewCard());
         
         // Edit card flow event listeners
-        document.getElementById('back-to-deck-from-edit').addEventListener('click', () => this.showView('deck'));
+        document.getElementById('back-to-deck-from-edit').addEventListener('click', () => this.leaveEditor());
         document.getElementById('save-edited-card').addEventListener('click', () => this.saveEditedCard());
         document.getElementById('delete-card').addEventListener('click', () => this.deleteCurrentCard());
         
@@ -305,17 +305,11 @@ class FlashcardApp {
             `;
 
             group.cards.slice(0, 5).forEach(card => {
-                const cardTypeIcon = card.cardType === 'irregular_verbs' ? '📝' :
-                                    card.cardType === 'phrasal_verbs' ? '🔗' : '🃏';
                 html += `
                     <div class="search-result-item" data-deck-id="${group.deck.id}" data-card-id="${card.id}">
-                        <div class="search-result-icon">${cardTypeIcon}</div>
                         <div class="search-result-content">
                             <div class="search-result-front">${highlightMatch(card.front, query)}</div>
                             <div class="search-result-back">${highlightMatch(card.back, query)}</div>
-                        </div>
-                        <div class="search-result-actions">
-                            <button class="search-action-btn search-edit-btn" title="${window.i18n.translate('actions.edit')}">✏️</button>
                         </div>
                     </div>
                 `;
@@ -336,26 +330,42 @@ class FlashcardApp {
 
         resultsDropdown.innerHTML = html;
 
-        // Add click handlers for results
+        // One tap opens the card. Back (or Save, or Delete) returns to these results.
         resultsDropdown.querySelectorAll('.search-result-item').forEach(item => {
-            item.addEventListener('click', (e) => {
+            item.addEventListener('click', () => {
                 const deckId = item.dataset.deckId;
                 const cardId = item.dataset.cardId;
-
-                if (e.target.closest('.search-edit-btn')) {
-                    this.navigateToCardEdit(deckId, cardId);
-                } else if (item.classList.contains('search-more')) {
+                const searchInput = document.getElementById('global-search-input');
+                this.returnToSearch = searchInput.value.trim() || null;
+                searchInput.blur();
+                resultsDropdown.style.display = 'none';
+                if (item.classList.contains('search-more')) {
+                    this.returnToSearch = null;
                     this.navigateToDeck(deckId);
                 } else {
-                    this.navigateToCardStats(deckId, cardId);
+                    this.navigateToCardEdit(deckId, cardId);
                 }
-
-                // Clear search
-                document.getElementById('global-search-input').value = '';
-                document.getElementById('clear-search').style.display = 'none';
-                resultsDropdown.style.display = 'none';
             });
         });
+    }
+
+    // Leave the card editor: back to the search results when the card was opened from
+    // search, otherwise to its deck.
+    leaveEditor() {
+        this.editingCard = null;
+        const query = this.returnToSearch;
+        this.returnToSearch = null;
+        if (query) {
+            this.showView('overview');
+            const input = document.getElementById('global-search-input');
+            input.value = query;
+            document.getElementById('clear-search').style.display = 'flex';
+            // after this tap has finished, or the "tap outside closes the list" handler hides it again
+            setTimeout(() => this.performSearch(query), 0);
+        } else {
+            this.showView('deck');
+            this.renderDeckView();
+        }
     }
 
     escapeRegex(string) {
@@ -368,8 +378,9 @@ class FlashcardApp {
     }
 
     async navigateToCardEdit(deckId, cardId) {
-        await this.openDeck(deckId);
-        this.editCard(cardId);
+        const decks = await storage.loadDecks();
+        this.currentDeck = decks.find(d => d.id === deckId);
+        if (this.currentDeck) this.editCard(cardId);   // straight to the card, no deck screen in between
     }
 
     async navigateToDeck(deckId) {
@@ -766,8 +777,11 @@ class FlashcardApp {
         cardsList.innerHTML = this.currentDeck.cards.map(card => `
             <div class="card-item">
                 <div class="card-item-content" data-card-id="${card.id}">
-                    <div class="card-item-front">${this.escapeHtml(card.back)}</div>
-                    <div class="card-item-back">${this.escapeHtml(card.front)}</div>
+                    ${this.gapSentence(card)
+                        ? `<div class="card-item-front">${this.escapeHtml(this.gapSentence(card).before)}<strong class="gap-answer">${this.escapeHtml(card.back)}</strong>${this.escapeHtml(this.gapSentence(card).after)}</div>
+                           <div class="card-item-back">${this.escapeHtml(card.front)}</div>`
+                        : `<div class="card-item-front">${this.escapeHtml(card.back)}</div>
+                           <div class="card-item-back">${this.escapeHtml(card.front)}</div>`}
                 </div>
                 <div class="card-actions">
                     <button class="card-edit-btn" data-card-id="${card.id}" title="Edit card">✏️</button>
@@ -1137,7 +1151,7 @@ class FlashcardApp {
                 cardState.graded = true;
                 const failedCard = spacedRepetition.updateCardAfterReview(card, difficulty);
                 await this.updateCardInStorage(failedCard);
-                await this.trackReviewStat(difficulty, failedCard.id);
+                this.trackReviewStat(difficulty, failedCard.id);
             }
 
             // Mark as failed and reshuffle back into the deck
@@ -1174,7 +1188,7 @@ class FlashcardApp {
                 await this.updateCardInStorage(updatedCard);
 
                 // Track review stats
-                await this.trackReviewStat(difficulty, updatedCard.id);
+                this.trackReviewStat(difficulty, updatedCard.id);
             }
 
             this.studySession.cardsStudied++;
@@ -1191,7 +1205,7 @@ class FlashcardApp {
         await this.updateCardInStorage(updatedCard);
         
         // Track review stats
-        await this.trackReviewStat(difficulty, updatedCard.id);
+        this.trackReviewStat(difficulty, updatedCard.id);
         
         this.studySession.cardsStudied++;
         this.currentCardIndex++;
@@ -1761,6 +1775,10 @@ class FlashcardApp {
             window.translationService.init();
         }
 
+        if (!['flip', 'flip_type', 'gap'].includes(this.selectedCardType)) this.selectedCardType = 'flip_type';
+        this.setupTypeSegments('new-type-segments', () => this.selectedCardType, t => { this.selectedCardType = t; this.applyTypeLabels('new'); });
+        this.applyTypeLabels('new');
+
         // Focus on back input (which should be filled first)
         document.getElementById('card-form-back-input').focus();
     }
@@ -1775,6 +1793,10 @@ class FlashcardApp {
 
             if (!front || !back) {
                 alert(window.i18n.translate('alerts.fill_both_sides'));
+                return;
+            }
+            if (this.selectedCardType === 'gap' && !this.gapIsValid(front)) {
+                alert(window.i18n.translate('gap.needs_blank'));
                 return;
             }
 
@@ -1800,7 +1822,7 @@ class FlashcardApp {
     async proceedWithSaveNewCard(front, back) {
         const newCard = {
             id: storage.generateUUID(),
-            front: front,
+            front: this.selectedCardType === 'gap' ? front.replace(/_{2,}/, '___') : front,
             back: back,
             ease: 2.5,
             interval: 1,
@@ -1855,46 +1877,51 @@ class FlashcardApp {
 
     renderEditCard() {
         if (!this.editingCard) return;
+        const front = document.getElementById('edit-card-front-input');
+        const back = document.getElementById('edit-card-back-input');
+        front.value = this.editingCard.front;
+        back.value = this.editingCard.back;
+        this.editType = this.editingCard.card_type || 'flip_type';
+        this.setupTypeSegments('edit-type-segments', () => this.editType, t => { this.editType = t; this.applyTypeLabels('edit'); });
+        this.applyTypeLabels('edit');
+        [front, back].forEach(el => this.autoGrow(el));
+    }
 
-        // Set form values
-        document.getElementById('edit-card-front-input').value = this.editingCard.front;
-        document.getElementById('edit-card-back-input').value = this.editingCard.back;
+    // The three card types as one control (Flip / Flip + type / Gap).
+    setupTypeSegments(id, get, set) {
+        const box = document.getElementById(id);
+        if (!box) return;
+        const paint = () => box.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.type === get()));
+        box.querySelectorAll('button').forEach(b => { b.onclick = () => { set(b.dataset.type); paint(); }; });
+        paint();
+    }
 
-        // Set card type toggle (checkbox: unchecked = flip, checked = flip_type)
-        const cardType = this.editingCard.card_type || 'flip_type';
-        const toggle = document.getElementById('edit-card-type-toggle');
-        toggle.checked = cardType === 'flip_type';
+    // A gap card's fields say what goes where; the others keep the app's usual labels.
+    applyTypeLabels(which) {
+        const view = document.getElementById(which === 'edit' ? 'edit-card-view' : 'card-form-view');
+        const type = which === 'edit' ? this.editType : this.selectedCardType;
+        const gap = type === 'gap';
+        const t = k => window.i18n.translate(k);
+        const backLabel = view.querySelector('.label-back'), frontLabel = view.querySelector('.label-front');
+        const backInput = view.querySelector('textarea[id$="back-input"]'), frontInput = view.querySelector('textarea[id$="front-input"]');
+        backLabel.textContent = gap ? t('gap.answer') : t('modal.back');
+        frontLabel.textContent = gap ? t('gap.sentence') : t('modal.front');
+        backInput.placeholder = gap ? t('gap.answer_placeholder') : t('modal.back_placeholder');
+        frontInput.placeholder = gap ? t('gap.sentence_placeholder') : t('modal.front_placeholder');
+        view.querySelector('.gap-hint').style.display = gap ? 'block' : 'none';
+        const tr = view.querySelector('#translate-btn');   // suggests English for a Russian word: not for a sentence with a gap
+        if (tr) tr.style.display = gap ? 'none' : '';
+    }
 
-        // Update visual feedback
-        this.updateToggleLabels(cardType === 'flip_type');
+    // A field as tall as its text: one screen for an ordinary card, a scroll only for long text.
+    autoGrow(el) {
+        const fit = () => { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, window.innerHeight * 0.4) + 'px'; };
+        el.oninput = fit;
+        requestAnimationFrame(fit);
+    }
 
-        // Clean up previous listeners by replacing elements with clones
-        const oldToggle = toggle;
-        const newToggle = oldToggle.cloneNode(true);
-        oldToggle.parentNode.replaceChild(newToggle, oldToggle);
-        newToggle.checked = cardType === 'flip_type';
-        newToggle.addEventListener('change', () => {
-            this.updateToggleLabels(newToggle.checked);
-        });
-
-        const oldFlipLabel = document.getElementById('flip-label');
-        const newFlipLabel = oldFlipLabel.cloneNode(true);
-        oldFlipLabel.parentNode.replaceChild(newFlipLabel, oldFlipLabel);
-        newFlipLabel.addEventListener('click', () => {
-            newToggle.checked = false;
-            this.updateToggleLabels(false);
-        });
-
-        const oldFlipTypeLabel = document.getElementById('flip-type-label');
-        const newFlipTypeLabel = oldFlipTypeLabel.cloneNode(true);
-        oldFlipTypeLabel.parentNode.replaceChild(newFlipTypeLabel, oldFlipTypeLabel);
-        newFlipTypeLabel.addEventListener('click', () => {
-            newToggle.checked = true;
-            this.updateToggleLabels(true);
-        });
-
-        // Focus on back input (which should be filled first)
-        document.getElementById('edit-card-back-input').focus();
+    gapIsValid(front) {
+        return (front.match(/_{2,}/g) || []).length === 1;
     }
 
     updateToggleLabels(isFlipType) {
@@ -1913,29 +1940,26 @@ class FlashcardApp {
     async saveEditedCard() {
         const front = document.getElementById('edit-card-front-input').value.trim();
         const back = document.getElementById('edit-card-back-input').value.trim();
-        
+
         if (!front || !back) {
             alert(window.i18n.translate('alerts.fill_both_sides'));
             return;
         }
-
-        // Get selected card type from toggle (unchecked = flip, checked = flip_type)
-        const selectedType = this.editingCard.card_type === 'gap' ? 'gap'
-            : (document.getElementById('edit-card-type-toggle').checked ? 'flip_type' : 'flip');
+        if (this.editType === 'gap' && !this.gapIsValid(front)) {
+            alert(window.i18n.translate('gap.needs_blank'));
+            return;
+        }
 
         // Update the card
-        this.editingCard.front = front;
+        this.editingCard.front = this.editType === 'gap' ? front.replace(/_{2,}/, '___') : front;
         this.editingCard.back = back;
-        this.editingCard.card_type = selectedType;
+        this.editingCard.card_type = this.editType;
         this.editingCard.updatedAt = new Date().toISOString();
         this.editingCard.isModified = true;
-        
-        await storage.saveDeck(this.currentDeck);
-        
-        // Go back to deck view
-        this.showView('deck');
-        this.renderDeckView();
-        this.editingCard = null;
+
+        // Saved on the phone at once; the database write runs in the background
+        storage.saveDeck(this.currentDeck);
+        this.leaveEditor();
     }
 
     async deleteCurrentCard() {
@@ -1943,25 +1967,15 @@ class FlashcardApp {
 
         if (!confirm(window.i18n.translate('alerts.confirm_delete_card'))) return;
 
-        try {
-            // Delete from Supabase first
-            if (window.supabaseService && !(window.testModeDetector && window.testModeDetector.isTestingMode())) {
-                await window.supabaseService.deleteCard(this.editingCard.id);
-            }
-
-            // Remove card from deck locally
-            this.currentDeck.cards = this.currentDeck.cards.filter(c => c.id !== this.editingCard.id);
-
-            await storage.saveDeck(this.currentDeck);
-
-            // Go back to deck view
-            this.showView('deck');
-            this.renderDeckView();
-            this.editingCard = null;
-        } catch (error) {
-            alert(window.i18n.translate('alerts.failed_delete_card'));
-            console.error('Delete card error:', error);
+        const cardId = this.editingCard.id;
+        // Gone from the screen at once; the database delete runs in the background
+        // (and waits in the offline queue if it can't be sent)
+        this.currentDeck.cards = this.currentDeck.cards.filter(c => c.id !== cardId);
+        storage.saveDeck(this.currentDeck);
+        if (window.supabaseService && !(window.testModeDetector && window.testModeDetector.isTestingMode())) {
+            window.supabaseService.deleteCard(cardId);
         }
+        this.leaveEditor();
     }
 
     async saveCard() {
@@ -2176,23 +2190,11 @@ class FlashcardApp {
         if (!card) return;
 
         if (confirm(window.i18n.translate('alerts.confirm_delete_card_detail').replace('{0}', card.front).replace('{1}', card.back))) {
-            try {
-                // Delete card from Supabase first
-                // SAFETY: Don't delete from database in test mode
-                if (window.supabaseService && !(window.testModeDetector && window.testModeDetector.isTestingMode())) {
-                    await window.supabaseService.deleteCard(cardId);
-                }
-                
-                // Then remove card from current deck locally
-                this.currentDeck.cards = this.currentDeck.cards.filter(c => c.id !== cardId);
-
-                // Save the updated deck to storage (works in both test mode and normal mode)
-                await window.storage.saveDeck(this.currentDeck);
-
-                this.renderDeckView();
-            } catch (error) {
-                alert(window.i18n.translate('alerts.failed_delete_card'));
-                console.error('Delete card error:', error);
+            this.currentDeck.cards = this.currentDeck.cards.filter(c => c.id !== cardId);
+            this.renderDeckView();
+            window.storage.saveDeck(this.currentDeck);
+            if (window.supabaseService && !(window.testModeDetector && window.testModeDetector.isTestingMode())) {
+                window.supabaseService.deleteCard(cardId);
             }
         }
     }

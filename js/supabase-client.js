@@ -134,6 +134,15 @@ class SupabaseService {
         }));
     }
 
+    // Writes run one after another, in the order they were made: the screen no longer
+    // waits for them, so two quick taps must not race (review stats are read-then-write).
+    serial(fn) {
+        this.writesInFlight = (this.writesInFlight || 0) + 1;
+        const run = (this._writeChain || Promise.resolve()).catch(() => {}).then(fn);
+        this._writeChain = run.catch(() => {});
+        return run.finally(() => { this.writesInFlight--; });
+    }
+
     async saveDeck(deck, isNew = false) {
         const operation = {
             type: 'saveDeck',
@@ -147,7 +156,7 @@ class SupabaseService {
         }
 
         try {
-            return await this.executeSaveDeck(deck, isNew);
+            return await this.serial(() => this.executeSaveDeck(deck, isNew));
         } catch (error) {
             console.error('Failed to save deck to Supabase:', error);
             this.addToSyncQueue(operation);
@@ -345,12 +354,13 @@ class SupabaseService {
         }
 
         try {
-            const { error } = await this.client
-                .from('cards')
-                .delete()
-                .eq('id', cardId);
-            
-            if (error) throw error;
+            await this.serial(async () => {
+                const { error } = await this.client
+                    .from('cards')
+                    .delete()
+                    .eq('id', cardId);
+                if (error) throw error;
+            });
             return true;
         } catch (error) {
             console.error('Failed to delete card from Supabase:', error);
@@ -449,7 +459,7 @@ class SupabaseService {
         }
 
         try {
-            return await this.executeUpdateReviewStats(date, isCorrect, allDueCompleted, isFirstReviewToday);
+            return await this.serial(() => this.executeUpdateReviewStats(date, isCorrect, allDueCompleted, isFirstReviewToday));
         } catch (error) {
             console.error('Failed to update review stats:', error);
             this.addToSyncQueue(operation);

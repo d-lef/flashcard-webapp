@@ -68,6 +68,13 @@ What has to be kept, whatever else changes:
 9. No example sentences; the back has to stay the bare answer because the typing mode checks it.
 10. The interface has not changed in a long time; a redesign waits for Daniel's thoughts.
 11. The code carries a lot of debugging and test-mode machinery from early development, which makes changes slower and riskier.
+14. ~~Slow taps, sticky buttons, white strip, double-tap search~~ **Fixed 12 Dec 2026** (Daniel tested on his iPhone):
+   - Taps no longer wait for the database: a grade, a save or a delete changes the screen at once, and the write runs in the background, one at a time and in order. A failed write waits in the offline queue, and the live refresh holds off while writes are on their way. Measured on a phone-speed profile (`tests/measure_taps.py`): Good → next card 1.7 s → 15 ms, Save 0.9 s → 16 ms.
+   - Hover styles apply only where there is a mouse, so no button stays highlighted after a tap.
+   - The status bar strip takes the theme's colour.
+   - The theme follows the phone ("Как в системе", the default).
+   - Search results are a plain list; one tap opens the card, and Back or Save returns to the results.
+   - The card editor fits one screen, with Flip / Flip + type / Gap as one control, also when adding a card.
 12. ~~Cards added through Claude don't appear in an open app.~~ **Fixed 6 Dec 2026** (Daniel: any data change shows in the interface in real time). The app re-reads the database when it comes back to the screen and every minute while it is on screen. It never changes a study session or a half-filled form; the refresh waits and lands on the next list screen. Changes waiting in the offline queue are sent first, and if they can't be, nothing is replaced. Tested end to end: `tests/test_live_refresh.py`. Supabase's live push (realtime) was not used: it needs a change to the database's settings and gives nothing she would notice over a refresh on return.
 13. ~~A forgotten card leaves no trace in the main study mode.~~ **Fixed 12 Dec 2026** (Daniel: a bug, fix it). In the combined mode "Again" or a wrong typed answer only put the card back into the session, and the later right answer graded it Good from its old state, so forgotten words kept growing their intervals and `lapses` never counted them. Now the first answer is the grade; the re-ask is practice. Tested: `tests/test_study.py`.
 

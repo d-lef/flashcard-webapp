@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Flashcard App</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="css/styles.css?v=12">
-    <meta name="theme-color" content="#4285f4">
+    <link rel="stylesheet" href="css/styles.css?v=13">
+    <meta name="theme-color" content="#4285f4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#2c3e50" media="(prefers-color-scheme: dark)">
     
     <!-- Mobile web app support -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Flashcards">
     
     <!-- App icon: icons/icon.svg is the source (SVG Repo "vocabulary", SVG Repo License, recoloured); the PNGs are rendered from it -->
@@ -146,14 +147,11 @@
                         <h3 data-i18n="settings.appearance">Appearance</h3>
                         <div class="setting-row">
                             <span data-i18n="settings.theme">Theme</span>
-                            <label class="toggle">
-                                <input type="checkbox" id="theme-toggle">
-                                <span class="slider"></span>
-                                <span class="toggle-labels">
-                                    <span data-i18n="settings.light">Light</span>
-                                    <span data-i18n="settings.dark">Dark</span>
-                                </span>
-                            </label>
+                            <select id="theme-select" class="theme-select">
+                                <option value="system" data-i18n="settings.theme_system">As on the phone</option>
+                                <option value="light" data-i18n="settings.light">Light</option>
+                                <option value="dark" data-i18n="settings.dark">Dark</option>
+                            </select>
                         </div>
                         <div class="setting-row">
                             <span data-i18n="settings.language">Language</span>
@@ -283,15 +281,24 @@
         <!-- Card Creation Form View -->
         <div id="card-form-view" class="view">
             <div class="verb-preview-container">
-                <button id="back-to-card-type" class="back-btn edit-card-back-btn">← <span data-i18n="actions.back">Back</span></button>
+                <div class="editor-top">
+                    <button id="back-to-card-type" class="back-btn editor-back"><span class="chev">‹</span><span data-i18n="actions.back">Back</span></button>
+                    <span class="editor-title" data-i18n="editor.new_title">New card</span>
+                </div>
+                <div class="type-segments" id="new-type-segments">
+                    <button type="button" data-type="flip" data-i18n="type.flip">Flip</button>
+                    <button type="button" data-type="flip_type" data-i18n="type.flip_type">Flip + type</button>
+                    <button type="button" data-type="gap" data-i18n="type.gap">Gap</button>
+                </div>
                 <div class="verb-forms-display">
                     <div class="verb-form">
-                        <label for="card-form-back-input" data-i18n="modal.back">Back:</label>
-                        <textarea id="card-form-back-input" data-i18n-placeholder="modal.back_placeholder" placeholder="Enter back side text" rows="3" autocapitalize="none"></textarea>
+                        <label for="card-form-back-input" class="label-back" data-i18n="modal.back">Back:</label>
+                        <textarea id="card-form-back-input" data-i18n-placeholder="modal.back_placeholder" placeholder="Enter back side text" rows="2" autocapitalize="none"></textarea>
                     </div>
                     <div class="verb-form">
-                        <label for="card-form-front-input" data-i18n="modal.front">Front:</label>
-                        <textarea id="card-form-front-input" data-i18n-placeholder="modal.front_placeholder" placeholder="Enter front side text" rows="3" autocapitalize="none"></textarea>
+                        <label for="card-form-front-input" class="label-front" data-i18n="modal.front">Front:</label>
+                        <textarea id="card-form-front-input" data-i18n-placeholder="modal.front_placeholder" placeholder="Enter front side text" rows="2" autocapitalize="none"></textarea>
+                        <p class="gap-hint" data-i18n="gap.hint">One gap: ___ and the Russian of the missing words in brackets after it.</p>
                     </div>
                 </div>
 
@@ -305,25 +312,23 @@
         <div id="edit-card-view" class="view">
             <div class="edit-card-container">
                 <div class="edit-card-content">
-                    <button id="back-to-deck-from-edit" class="back-btn edit-card-back-btn">← <span data-i18n="actions.back">Back</span></button>
-                    
-                    <div class="card-type-toggle-section">
-                        <div class="edit-card-toggle-container">
-                            <span class="edit-toggle-label left" id="flip-label" data-i18n="card_type.flip_only">Flip Only</span>
-                            <label class="toggle">
-                                <input type="checkbox" id="edit-card-type-toggle">
-                                <span class="slider"></span>
-                            </label>
-                            <span class="edit-toggle-label right" id="flip-type-label" data-i18n="card_type.flip_and_type">Flip + Type</span>
-                        </div>
+                    <div class="editor-top">
+                        <button id="back-to-deck-from-edit" class="back-btn editor-back"><span class="chev">‹</span><span data-i18n="actions.back">Back</span></button>
+                        <span class="editor-title" data-i18n="editor.title">Card</span>
                     </div>
-                    
+                    <div class="type-segments" id="edit-type-segments">
+                        <button type="button" data-type="flip" data-i18n="type.flip">Flip</button>
+                        <button type="button" data-type="flip_type" data-i18n="type.flip_type">Flip + type</button>
+                        <button type="button" data-type="gap" data-i18n="type.gap">Gap</button>
+                    </div>
+
                     <div class="card-form">
-                        <label for="edit-card-back-input" data-i18n="modal.back">Back:</label>
-                        <textarea id="edit-card-back-input" data-i18n-placeholder="modal.back_placeholder" placeholder="Enter back side text" rows="3" autocapitalize="none"></textarea>
-                        
-                        <label for="edit-card-front-input" data-i18n="modal.front">Front:</label>
-                        <textarea id="edit-card-front-input" data-i18n-placeholder="modal.front_placeholder" placeholder="Enter front side text" rows="3" autocapitalize="none"></textarea>
+                        <label for="edit-card-back-input" class="label-back" data-i18n="modal.back">Back:</label>
+                        <textarea id="edit-card-back-input" data-i18n-placeholder="modal.back_placeholder" placeholder="Enter back side text" rows="1" autocapitalize="none"></textarea>
+
+                        <label for="edit-card-front-input" class="label-front" data-i18n="modal.front">Front:</label>
+                        <textarea id="edit-card-front-input" data-i18n-placeholder="modal.front_placeholder" placeholder="Enter front side text" rows="1" autocapitalize="none"></textarea>
+                        <p class="gap-hint" data-i18n="gap.hint">One gap: ___ and the Russian of the missing words in brackets after it.</p>
                     </div>
                     
                     <div class="edit-card-actions">
@@ -514,16 +519,16 @@
 
     <script src="js/vendor/supabase.js"></script>
     <script src="js/vendor/confetti.min.js"></script>
-    <script src="js/test-mode-detector.js?v=12"></script>
-    <script src="js/test-data.js?v=12"></script>
-    <script src="js/supabase-client.js?v=12"></script>
-    <script src="js/storage.js?v=12"></script>
-    <script src="js/spaced-repetition.js?v=12"></script>
-    <script src="js/i18n.js?v=12"></script>
-    <script src="js/settings.js?v=12"></script>
-    <script src="js/statistics.js?v=12"></script>
-    <script src="js/translation.js?v=12"></script>
-    <script src="js/app.js?v=12"></script>
+    <script src="js/test-mode-detector.js?v=13"></script>
+    <script src="js/test-data.js?v=13"></script>
+    <script src="js/supabase-client.js?v=13"></script>
+    <script src="js/storage.js?v=13"></script>
+    <script src="js/spaced-repetition.js?v=13"></script>
+    <script src="js/i18n.js?v=13"></script>
+    <script src="js/settings.js?v=13"></script>
+    <script src="js/statistics.js?v=13"></script>
+    <script src="js/translation.js?v=13"></script>
+    <script src="js/app.js?v=13"></script>
     <script>
         if ('serviceWorker' in navigator) {
             // Force unregister old SW, then register fresh

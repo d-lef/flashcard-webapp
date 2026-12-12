@@ -195,7 +195,12 @@ class Storage {
             cardCount: deck.cards?.length || 0,
             newCards: deck.cards?.filter(c => c.isNew).length || 0
         });
-        await window.supabaseService.saveDeck(deck, isNew);
+        // The screen moves on at once; the database write runs in the background, in
+        // order (supabaseService queues writes), and a failed one goes to the offline queue.
+        this.pendingWrites = (this.pendingWrites || 0) + 1;
+        window.supabaseService.saveDeck(deck, isNew)
+            .catch(error => console.error('Background deck save failed:', error))
+            .finally(() => { this.pendingWrites--; });
 
         console.log(`Deck ${isNew ? 'created' : 'updated'}:`, deck.name);
         return true;
@@ -311,6 +316,7 @@ class Storage {
     async refreshFromServer() {
         if (this.isTestingMode() || !this.isInitialized || !window.supabaseService) return false;
         const service = window.supabaseService;
+        if (this.pendingWrites > 0 || service.writesInFlight > 0) return false; // our own change is still on its way
         if (service.syncQueue && service.syncQueue.length > 0) {
             if (!service.isOnline) return false;
             await service.processSyncQueue();
