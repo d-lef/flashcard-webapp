@@ -3174,3 +3174,27 @@ nav::-webkit-scrollbar {
 
 /* Gap cards: the missing words, in place in the sentence */
 .gap-answer { color: var(--primary-color, #4f46e5); font-weight: 700; }
+
+/* A day studied but not finished: half filled, so it reads apart from a skipped day */
+.calendar-day.partial-study,
+.compact-study-calendar .calendar-day.partial-study,
+.legend-color.partial-study {
+    background: linear-gradient(135deg, var(--green-color) 50%, transparent 50%);
+    border: 1px solid var(--green-color);
+}
+
+.compact-study-calendar .calendar-day.complete-study,
+.legend-color.complete-study {
+    background: var(--green-color);
+    border: 1px solid var(--green-border);
+}
+
+.calendar-legend.compact {
+    margin-top: 0.5rem;
+    gap: 0.75rem;
+}
+
+.legend-color.complete-study,
+.legend-color.partial-study {
+    box-sizing: border-box;
+}

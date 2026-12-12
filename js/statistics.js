@@ -297,6 +297,10 @@ class Statistics {
             if (dayStat && dayStat.all_due_completed === true) {
                 dayElement.classList.add('complete-study');
                 dayElement.title = `${dayStat.reviews} reviews, ${Math.round((dayStat.correct / dayStat.reviews) * 100)}% accuracy`;
+            } else if (dayStat && dayStat.reviews > 0) {
+                // Studied, but the day's cards were not all done: not the same as a skipped day
+                dayElement.classList.add('partial-study');
+                dayElement.title = `${dayStat.reviews} reviews, ${Math.round((dayStat.correct / dayStat.reviews) * 100)}% accuracy`;
             }
             
             calendarGrid.appendChild(dayElement);

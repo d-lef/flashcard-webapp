@@ -123,6 +123,22 @@ def main():
         check("an edited gap card stays a gap card", any(r.get("card_type") == "gap" for r in sent),
               [(r.get("front"), r.get("card_type")) for r in sent])
 
+        # --- calendar: done, partial, none
+        cls = page.evaluate("""(() => {
+            const s = window.statistics || window.statisticsManager || window.stats;
+            const el = document.createElement('div');
+            s.currentYear = 2026; s.currentMonth = 11;
+            s.renderCalendarToContainer(el, [{day: '2026-12-01', reviews: 20, correct: 15, all_due_completed: true},
+                                             {day: '2026-12-02', reviews: 3, correct: 2, all_due_completed: false},
+                                             {day: '2026-12-03', reviews: 0, correct: 0, all_due_completed: null}], true);
+            const days = [...el.querySelectorAll('.calendar-day')].filter(d => !d.classList.contains('header') && !d.classList.contains('other-month'));
+            return [1, 2, 3].map(n => days[n - 1].className); })()""")
+        check("calendar: a finished day is green, a studied but unfinished day is half green, no study is empty",
+              "complete-study" in cls[0] and "partial-study" in cls[1] and "complete-study" not in cls[1]
+              and "partial-study" not in cls[2] and "complete-study" not in cls[2], cls)
+        check("the calendar has a legend for both", page.locator(".calendar-legend .partial-study").count() == 1
+              and page.locator(".calendar-legend .complete-study").count() == 1)
+
         check("no page errors", not errors, errors)
         browser.close()
     srv.shutdown()
