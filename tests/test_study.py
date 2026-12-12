@@ -51,6 +51,13 @@ def main():
 
         order = page.evaluate("spacedRepetition.getCardsForStudy(storage.decks[0], 50).map(c => c.front)")
         check("a session takes due cards before new ones", order == ["насилие", "предательство"], order)
+        order = page.evaluate("""(() => { const t = spacedRepetition.getLocalDateString();
+            const deck = {cards: [{front: 'new', reps: 0, lapses: 0},
+                                  {front: 'old', reps: 2, lapses: 0, due_date: '2026-01-02'},
+                                  {front: 'today', reps: 2, lapses: 0, due_date: t},
+                                  {front: 'older', reps: 2, lapses: 0, due_date: '2025-12-01'}]};
+            return spacedRepetition.getCardsForStudy(deck, 50).map(c => c.front); })()""")
+        check("the order is today's, then overdue oldest first, then new", order == ["today", "older", "old", "new"], order)
 
         # --- problem 13: forget, then get it right later in the session
         page.evaluate("app.currentDeck = storage.decks[0]; app.showView('study'); app.showStudyModeSelection()")

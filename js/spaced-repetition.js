@@ -105,15 +105,14 @@ class SpacedRepetition {
             }
         }
 
-        // Reviews first, oldest due first, then new cards (Daniel, 12 Dec 2026), as in Anki:
-        // after a break the words already started are kept before new ones are added.
+        // Today's cards first, then overdue (oldest first), then new cards, with no daily
+        // cap (Daniel, 12 Dec 2026): a day's plan is kept before the backlog is worked off.
+        const rank = c => c.isNew ? 2 : ((c.dueDate || c.due_date || c.nextReview || '').split('T')[0] === today ? 0 : 1);
         studyCards.sort((a, b) => {
-            if (a.isDue && !b.isDue) return -1;
-            if (!a.isDue && b.isDue) return 1;
-            
+            const r = rank(a) - rank(b);
+            if (r !== 0) return r;
             const aDue = a.dueDate || a.due_date || a.nextReview;
             const bDue = b.dueDate || b.due_date || b.nextReview;
-            
             if (aDue && bDue) {
                 return new Date(aDue) - new Date(bDue);
             }

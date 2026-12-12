@@ -26,7 +26,7 @@ What has to be kept, whatever else changes:
 
 - Ease starts at 2.5, moves by the SM-2 formula, kept between 1.3 and 5.0. Intervals are in whole days, capped at 100 years.
 - Dates are the phone's local date (a midnight bug was fixed in March 2026).
-- **A session**: due and overdue cards first (oldest first), then new cards, up to 50 per session. No daily limit on new cards: if she wants to learn them all at once, nothing stops her (Daniel, 12 Dec 2026). Until 12 Dec new cards came first.
+- **A session** ("study all"): today's cards first, then overdue (oldest first), then new cards, up to 50 per session (Daniel, 12 Dec 2026). The Overview tiles start a session of only today's, only overdue or only new cards; her Claude has the same four choices, named in plain words. No daily limit on new cards: if she wants to learn them all at once, nothing stops her (Daniel, 12 Dec 2026). Until 12 Dec new cards came first.
 - **Within a session** a failed card is saved as failed at once (back to tomorrow, a lapse) and put back later in the session for practice until answered right; that later answer does not grade it again (since 12 Dec 2026, problem 13).
 - **Two ways to answer**: flip the card (see Russian, recall English, grade yourself) or type the English (checked; typing wrong or "Hard" counts as a fail). Card types and activities are separate (Daniel, 12 Dec 2026). Types: "flip only", "flip and type", and **gap** (below). Activities: flip, typing, and studying aloud with Claude. Flip-and-type and gap cards get flip or typing at random in the app. The type is stored, loaded and, since 12 Dec 2026, saved when a card is edited in the app (until then an edit in the app never reached the database).
 - **Gap cards** (since 12 Dec 2026): the front is an English sentence with one gap `___` and the Russian of the missing words in parentheses after it; the back is only the missing words. *She ___ (зависит) on her parents.* → *depends*. Turned over, the app shows the whole sentence with the answer in place; typing checks only the missing words; Claude reads it aloud with "blank" and accepts the missing words or the whole sentence. One form per card, so each form has its own statistics. A sentence to translate whole is an ordinary card (Russian sentence → English sentence).
@@ -37,7 +37,7 @@ What has to be kept, whatever else changes:
 
 ### Where it differs from Anki (and Fluent Forever)
 - **Hard is a fail here.** In Anki, Hard is a pass with a shorter step (×1.2). Today pressing Hard throws a card back to day 1, which punishes honest "I got it, barely" answers.
-- ~~New cards come before reviews.~~ Reviews first since 12 Dec 2026, as in Anki. No daily cap on new cards, by Daniel's choice (Anki caps at 20).
+- ~~New cards come before reviews.~~ Reviews first since 12 Dec 2026 (today's, then overdue), as in Anki. No daily cap on new cards, by Daniel's choice (Anki caps at 20).
 - **No learning steps in minutes** (Anki: 1 min, 10 min before the first day). The in-session repeat partly covers it.
 - **No examples, pictures or sound.** Fluent Forever's core advice is pictures and a personal connection instead of translation, and several cards per word (meaning, spelling, forms). The app has text only.
 - Anki has since added FSRS, a newer scheduler that predicts forgetting better than SM-2. Not needed now; noted for later.
