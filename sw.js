@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flashcard-app-v47-ui-fixes';
+const CACHE_NAME = 'flashcard-app-v48-no-scroll';
 const urlsToCache = [
   './',
   './css/styles.css',

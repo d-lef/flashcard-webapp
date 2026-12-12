@@ -514,6 +514,12 @@ class FlashcardApp {
     }
 
     showView(viewName) {
+        // Remember where a list was scrolled, so coming back from a card keeps the place
+        this.scrollMemory = this.scrollMemory || {};
+        const leaving = document.querySelector('.view.active');
+        if (leaving) this.scrollMemory[leaving.id.replace('-view', '')] = window.scrollY;
+        this.restoreScroll = (viewName === 'deck' || viewName === 'overview') && leaving
+            && leaving.id === 'edit-card-view' ? (this.scrollMemory[viewName] || 0) : 0;
         if (this.pendingRefresh && this.isSafeToRefresh(viewName)) {
             setTimeout(() => this.refreshFromServer(), 0);
         }
@@ -568,27 +574,13 @@ class FlashcardApp {
     }
 
     manageScrolling(viewName) {
-        // Only apply scroll management on mobile devices
-        if (window.innerWidth <= 768) {
-            setTimeout(() => {
-                const activeView = document.getElementById(`${viewName}-view`);
-                const viewContent = activeView.querySelector('.overview-container, .decks-grid, .settings-container') || activeView;
-                
-                // Check if content height exceeds available viewport height
-                const headerHeight = document.querySelector('header').offsetHeight;
-                const availableHeight = window.innerHeight - headerHeight - 40; // 40px for padding
-                const contentHeight = viewContent.scrollHeight;
-                
-                // Only prevent body scrolling if content fits in the available space
-                if (contentHeight <= availableHeight && (viewName === 'overview' || viewName === 'settings' || viewName === 'decks')) {
-                    document.body.classList.add('no-scroll');
-                } else {
-                    document.body.classList.remove('no-scroll');
-                }
-            }, 100); // Small delay to ensure content is rendered
-        } else {
-            document.body.classList.remove('no-scroll');
-        }
+        // The page is sized to the screen and scrolls only when its content is taller,
+        // so nothing has to lock scrolling any more (the old body.no-scroll trick fixed
+        // the body in place and fought iOS).
+        document.body.classList.remove('no-scroll');
+        const y = this.restoreScroll || 0;
+        window.scrollTo(0, y);
+        if (y) requestAnimationFrame(() => window.scrollTo(0, y));   // after the list is drawn
     }
 
     getCurrentView() {

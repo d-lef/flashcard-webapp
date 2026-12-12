@@ -98,6 +98,7 @@
 }
 
 html {
+    height: 100%;
     /* Prevent iOS rubber band scrolling */
     overscroll-behavior: none;
     -webkit-overflow-scrolling: touch;
@@ -129,7 +130,11 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Display', 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
     background: var(--surface-color);
     color: var(--text-primary);
-    min-height: 100vh;
+    /* The page is exactly as tall as the visible screen: on an iPhone home-screen app
+       100vh counts the status bar too, so the page was ~47px taller and scrolled for nothing */
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
     transition: background 0.3s ease, color 0.3s ease;
     /* Prevent iOS rubber band scrolling */
     overscroll-behavior: none;
@@ -161,7 +166,7 @@ button, .tab-btn, .deck-card, .card-item, .primary-btn, .secondary-btn {
 }
 
 #app {
-    min-height: 100vh;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     background: var(--surface-color);
@@ -1744,6 +1749,7 @@ nav::-webkit-scrollbar {
     .typing-interface {
         /* Allow scrolling when keyboard appears */
         max-height: calc(100vh - 120px);
+        max-height: calc(100dvh - 120px);
         overflow-y: auto;
         padding-bottom: 2rem;
     }
@@ -2267,12 +2273,9 @@ nav::-webkit-scrollbar {
         width: 100%;
     }
     
-    /* Ensure views can still scroll their content when needed */
-    .view {
-        max-height: calc(100vh - 120px);
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-    }
+    /* One scroll only: the page, and only when the content is taller than the screen.
+       (Each view used to be its own scroll box of 100vh - 120px inside a page that was
+       itself 100vh: on an iPhone home-screen app that scrolled for nothing.) */
 }
 
 /* Card Transition Animations */
