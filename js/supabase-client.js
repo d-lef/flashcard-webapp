@@ -248,6 +248,7 @@ class SupabaseService {
             grade: card.grade ? parseInt(card.grade) : null,
             due_date: card.dueDate || card.due_date || (card.nextReview ? new Date(card.nextReview).toISOString().split('T')[0] : null),
             last_reviewed: card.lastReviewed || card.last_reviewed || null,
+            card_type: ['flip', 'flip_type', 'gap'].includes(card.card_type) ? card.card_type : 'flip_type',
             created_at: card.createdAt || card.created_at || new Date().toISOString(),
             updated_at: new Date().toISOString()
         };

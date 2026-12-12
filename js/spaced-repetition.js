@@ -105,9 +105,9 @@ class SpacedRepetition {
             }
         }
 
+        // Reviews first, oldest due first, then new cards (Daniel, 12 Dec 2026), as in Anki:
+        // after a break the words already started are kept before new ones are added.
         studyCards.sort((a, b) => {
-            if (a.isNew && !b.isNew) return -1;
-            if (!a.isNew && b.isNew) return 1;
             if (a.isDue && !b.isDue) return -1;
             if (!a.isDue && b.isDue) return 1;
             

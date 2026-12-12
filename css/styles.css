@@ -3171,3 +3171,6 @@ nav::-webkit-scrollbar {
     transform: scale(0.96);
 }
 
+
+/* Gap cards: the missing words, in place in the sentence */
+.gap-answer { color: var(--primary-color, #4f46e5); font-weight: 700; }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flashcard-app-v41-live-refresh';
+const CACHE_NAME = 'flashcard-app-v42-gap-cards';
 const urlsToCache = [
   './',
   './css/styles.css',

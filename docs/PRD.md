@@ -26,9 +26,10 @@ What has to be kept, whatever else changes:
 
 - Ease starts at 2.5, moves by the SM-2 formula, kept between 1.3 and 5.0. Intervals are in whole days, capped at 100 years.
 - Dates are the phone's local date (a midnight bug was fixed in March 2026).
-- **A session**: all new cards first, then due and overdue cards, up to 50 per session. No daily limit on new cards.
-- **Within a session** a failed card is put back later in the same session until it is answered right (relearning in place).
-- **Two ways to answer**: flip the card (see Russian, recall English, grade yourself) or type the English (checked; typing wrong or "Hard" counts as a fail). Each card is "flip only" or "flip and type" (stored and loaded); flip-and-type cards get one of the two at random. Cards added through Claude are flip and type.
+- **A session**: due and overdue cards first (oldest first), then new cards, up to 50 per session. No daily limit on new cards: if she wants to learn them all at once, nothing stops her (Daniel, 12 Dec 2026). Until 12 Dec new cards came first.
+- **Within a session** a failed card is saved as failed at once (back to tomorrow, a lapse) and put back later in the session for practice until answered right; that later answer does not grade it again (since 12 Dec 2026, problem 13).
+- **Two ways to answer**: flip the card (see Russian, recall English, grade yourself) or type the English (checked; typing wrong or "Hard" counts as a fail). Card types and activities are separate (Daniel, 12 Dec 2026). Types: "flip only", "flip and type", and **gap** (below). Activities: flip, typing, and studying aloud with Claude. Flip-and-type and gap cards get flip or typing at random in the app. The type is stored, loaded and, since 12 Dec 2026, saved when a card is edited in the app (until then an edit in the app never reached the database).
+- **Gap cards** (since 12 Dec 2026): the front is an English sentence with one gap `___` and the Russian of the missing words in parentheses after it; the back is only the missing words. *She ___ (зависит) on her parents.* → *depends*. Turned over, the app shows the whole sentence with the answer in place; typing checks only the missing words; Claude reads it aloud with "blank" and accepts the missing words or the whole sentence. One form per card, so each form has its own statistics. A sentence to translate whole is an ordinary card (Russian sentence → English sentence).
 - **Direction**: the front is Russian (with a clarifier in brackets when a word has several meanings, e.g. *подходить (об одежде)*), the back is English, verbs with "to". She is asked to produce the English, which is the harder and more useful direction.
 - **Streak and calendar**: a day counts when every due card was done; the calendar shows those days green.
 - **Built-in lists**: irregular verbs (111) and phrasal/prepositional verbs (235) can be turned into cards.
@@ -36,7 +37,7 @@ What has to be kept, whatever else changes:
 
 ### Where it differs from Anki (and Fluent Forever)
 - **Hard is a fail here.** In Anki, Hard is a pass with a shorter step (×1.2). Today pressing Hard throws a card back to day 1, which punishes honest "I got it, barely" answers.
-- **New cards come before reviews, with no daily cap.** Anki shows reviews first and caps new cards (20 a day by default). After a gap with many new words, a session can be all new cards and the reviews pile up, which is exactly when coming back feels heavy.
+- ~~New cards come before reviews.~~ Reviews first since 12 Dec 2026, as in Anki. No daily cap on new cards, by Daniel's choice (Anki caps at 20).
 - **No learning steps in minutes** (Anki: 1 min, 10 min before the first day). The in-session repeat partly covers it.
 - **No examples, pictures or sound.** Fluent Forever's core advice is pictures and a personal connection instead of translation, and several cards per word (meaning, spelling, forms). The app has text only.
 - Anki has since added FSRS, a newer scheduler that predicts forgetting better than SM-2. Not needed now; noted for later.
@@ -54,12 +55,12 @@ What has to be kept, whatever else changes:
 1. **The database pauses.** Free Supabase projects pause after 7 days without requests, i.e. exactly when Даша takes a break. It was paused on 16 Nov 2026 and many times before. Restorable within 90 days; after that only a download.
 2. **No backup of our own.** The only copies are Supabase and her phone.
 3. **The database is open to anyone.** The app's key is public in this public repo, and the app works without a login, so anyone who reads the code can read or delete the cards. Confirmed 6 Dec 2026 (a test deck was created and deleted with the public key). Cannot be locked without adding a login to the app; the decision is Daniel's (LifeOS item 1164). Until then the nightly copy limits any loss to one day.
-4. ~~"Flip only" is not kept.~~ **Fixed 6 Dec 2026.** The card type was saved (`cards.card_type`) but the app never read it back, so after a reload every card was "flip and type" again. The app now loads it.
+4. ~~"Flip only" is not kept.~~ **Fixed 6 and 12 Dec 2026.** The app neither read the card type back (fixed 6 Dec) nor wrote it when a card was edited (fixed 12 Dec; the 6 Dec note wrongly said it was saved). Cards added through Claude always carried it.
 5. A dead server service from the February move kept restarting (fixed 5 Dec 2026).
 
 **Method**
-6. Hard counts as a fail (section 2).
-7. New cards before reviews, no daily cap on new cards (section 2).
+6. Hard counts as a fail (section 2). Kept as it was (Daniel, 12 Dec 2026: keep it unless clearly better). In typing, a near miss is graded Hard; Claude in voice study avoids Hard.
+7. ~~New cards before reviews.~~ Fixed 12 Dec 2026: reviews first. No daily cap, on purpose.
 
 **Experience**
 8. Adding words is manual typing on the phone. *(Claude tools, section 6.)*
@@ -67,7 +68,7 @@ What has to be kept, whatever else changes:
 10. The interface has not changed in a long time; a redesign waits for Daniel's thoughts.
 11. The code carries a lot of debugging and test-mode machinery from early development, which makes changes slower and riskier.
 12. ~~Cards added through Claude don't appear in an open app.~~ **Fixed 6 Dec 2026** (Daniel: any data change shows in the interface in real time). The app re-reads the database when it comes back to the screen and every minute while it is on screen. It never changes a study session or a half-filled form; the refresh waits and lands on the next list screen. Changes waiting in the offline queue are sent first, and if they can't be, nothing is replaced. Tested end to end: `tests/test_live_refresh.py`. Supabase's live push (realtime) was not used: it needs a change to the database's settings and gives nothing she would notice over a refresh on return.
-13. **A forgotten card leaves no trace in the main study mode** (found 12 Dec 2026). In the combined mode (flip and type mixed, the one she uses) "Again", or a wrong typed answer, only puts the card back into the session; when she later gets it right it is graded Good from its old state, so its interval keeps growing and `lapses` never counts it. Only "Hard" in flip mode is saved as a fail. So the schedule over-trusts words she forgets, and the "hardest words" list misses them. Fix with the method fixes (Daniel's call): the first answer of the day is the grade, as in SM-2 and Anki; the re-ask in the session stays as practice. Voice study already works this way.
+13. ~~A forgotten card leaves no trace in the main study mode.~~ **Fixed 12 Dec 2026** (Daniel: a bug, fix it). In the combined mode "Again" or a wrong typed answer only put the card back into the session, and the later right answer graded it Good from its old state, so forgotten words kept growing their intervals and `lapses` never counted them. Now the first answer is the grade; the re-ask is practice. Tested: `tests/test_study.py`.
 
 ## 5. Decision: Supabase or Daniel's server
 
@@ -134,10 +135,12 @@ Through Claude: `cards_add` takes `{irregular: "go"}` or `{phrasal: "give up"}` 
 8. *How am I doing*: "what's due, which words do I keep forgetting?" → today's load, the hardest cards, and proposals to reword them (split, a clearer clarifier, a one-word answer), changed only when she agrees.
 9. *Tidy*: "clean up my cards" → the check report, then the fixes she agrees to.
 
-**Not yet**: example sentences on cards (a new field and a small app change, shown after the card is turned so typing still checks only the answer). Waits for Daniel.
+**Where cards come from** (Daniel, 12 Dec 2026): Даша proposes the words. She and Daniel read and watch in English together; she dictates or sends a photo or screenshot, and her Claude makes the word cards. Sometimes Daniel says which grammar or whole-phrase cards to make. Claude may *propose* extra cards for those words (a gap card for a form, the whole phrase, a synonym), and during voice study offers a card when she is stuck on grammar; it never creates them on its own, only what she says yes to. No review step by Daniel.
+
+**Not yet**: example sentences on word cards. Gap cards cover grammar in context for now.
 
 ## 7. Next, in order
-*Done 12 Dec 2026: studying aloud with her Claude (cards_study, cards_review). Done 6 Dec 2026: restored; full copy taken (13 decks, 516 cards, every February card present); nightly copy on; access checked (open, item 1164); Claude tools live on Даша's connector; the open app refreshes by itself; "flip only" is kept.*
+*Done 12 Dec 2026: studying aloud with her Claude (cards_study, cards_review); gap cards in the app and the tools; reviews before new cards; a forgotten card is saved as forgotten; the card type is saved on edit. Done 6 Dec 2026: restored; full copy taken (13 decks, 516 cards, every February card present); nightly copy on; access checked (open, item 1164); Claude tools live on Даша's connector; the open app refreshes by itself; "flip only" is kept.*
 1. A login for the app, if Daniel decides so (problem 3).
-2. Method fixes (Hard as a pass, reviews first, a daily cap on new cards, a forgotten card counted as forgotten: problem 13), after Daniel agrees.
+2. Small app fixes and removals (proposed to Daniel 12 Dec 2026).
 3. Interface: after Daniel's thoughts.

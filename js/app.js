@@ -907,6 +907,28 @@ class FlashcardApp {
         }
     }
     
+    // A gap card ('gap'): the front is an English sentence with one '___' and the Russian
+    // of the missing words in brackets after it; the back is only the missing words.
+    // Turned over, it shows the whole sentence with the answer in place.
+    gapSentence(card) {
+        if (card.card_type !== 'gap' || !/_{2,}/.test(card.front || '')) return null;
+        const m = card.front.match(/^([\s\S]*?)_{2,}(?:\s*\([^)]*\))?([\s\S]*)$/);
+        return m ? { before: m[1], answer: card.back, after: m[2] } : null;
+    }
+
+    renderCardBack(el, card) {
+        const gap = this.gapSentence(card);
+        el.textContent = '';
+        if (!gap) {
+            el.textContent = card.back;
+            return;
+        }
+        const strong = document.createElement('strong');
+        strong.className = 'gap-answer';
+        strong.textContent = gap.answer;
+        el.append(gap.before, strong, gap.after);
+    }
+
     renderFlipInterface(card) {
         // Add transition animation
         this.transitionToInterface('flip', () => {
@@ -918,7 +940,7 @@ class FlashcardApp {
             document.getElementById('combined-progress').style.display = 'none';
             
             document.getElementById('card-front').textContent = card.front;
-            document.getElementById('card-back').textContent = card.back;
+            this.renderCardBack(document.getElementById('card-back'), card);
             this.updateDeckLabel(card);
 
             document.getElementById('flashcard').classList.remove('flipped');
@@ -1109,6 +1131,15 @@ class FlashcardApp {
                         (mode === 'type' && (difficulty === 'hard' || difficulty === 'again'));
         
         if (isFailed) {
+            // The first answer is the grade (SM-2, PRD problem 13): a forgotten card is
+            // saved as forgotten now; the re-ask later in the session is practice only.
+            if (!cardState.graded) {
+                cardState.graded = true;
+                const failedCard = spacedRepetition.updateCardAfterReview(card, difficulty);
+                await this.updateCardInStorage(failedCard);
+                await this.trackReviewStat(difficulty, failedCard.id);
+            }
+
             // Mark as failed and reshuffle back into the deck
             cardState.failed = true;
             currentPair.needsReshuffle = true;
@@ -1137,12 +1168,15 @@ class FlashcardApp {
             currentPair.completed = true;
             cardState.completed = true;
             
-            const updatedCard = spacedRepetition.updateCardAfterReview(card, difficulty);
-            await this.updateCardInStorage(updatedCard);
-            
-            // Track review stats
-            await this.trackReviewStat(difficulty, updatedCard.id);
-            
+            if (!cardState.graded) {
+                cardState.graded = true;
+                const updatedCard = spacedRepetition.updateCardAfterReview(card, difficulty);
+                await this.updateCardInStorage(updatedCard);
+
+                // Track review stats
+                await this.trackReviewStat(difficulty, updatedCard.id);
+            }
+
             this.studySession.cardsStudied++;
             
             console.log(`Card "${card.front}" completed successfully in ${mode} mode`);
@@ -1886,7 +1920,8 @@ class FlashcardApp {
         }
 
         // Get selected card type from toggle (unchecked = flip, checked = flip_type)
-        const selectedType = document.getElementById('edit-card-type-toggle').checked ? 'flip_type' : 'flip';
+        const selectedType = this.editingCard.card_type === 'gap' ? 'gap'
+            : (document.getElementById('edit-card-type-toggle').checked ? 'flip_type' : 'flip');
 
         // Update the card
         this.editingCard.front = front;
