@@ -67,6 +67,7 @@ What has to be kept, whatever else changes:
 10. The interface has not changed in a long time; a redesign waits for Daniel's thoughts.
 11. The code carries a lot of debugging and test-mode machinery from early development, which makes changes slower and riskier.
 12. ~~Cards added through Claude don't appear in an open app.~~ **Fixed 6 Dec 2026** (Daniel: any data change shows in the interface in real time). The app re-reads the database when it comes back to the screen and every minute while it is on screen. It never changes a study session or a half-filled form; the refresh waits and lands on the next list screen. Changes waiting in the offline queue are sent first, and if they can't be, nothing is replaced. Tested end to end: `tests/test_live_refresh.py`. Supabase's live push (realtime) was not used: it needs a change to the database's settings and gives nothing she would notice over a refresh on return.
+13. **A forgotten card leaves no trace in the main study mode** (found 12 Dec 2026). In the combined mode (flip and type mixed, the one she uses) "Again", or a wrong typed answer, only puts the card back into the session; when she later gets it right it is graded Good from its old state, so its interval keeps growing and `lapses` never counts it. Only "Hard" in flip mode is saved as a fail. So the schedule over-trusts words she forgets, and the "hardest words" list misses them. Fix with the method fixes (Daniel's call): the first answer of the day is the grade, as in SM-2 and Anki; the re-ask in the session stays as practice. Voice study already works this way.
 
 ## 5. Decision: Supabase or Daniel's server
 
@@ -85,22 +86,27 @@ The server adds no benefit Даша would notice, and costs the one thing that m
 
 ## 6. Claude tools for Даша
 
-Даша uses Claude in the iPhone app. Her Claude gets six tools, served by her existing LifeOS connector (no new connector to add) from Daniel's own server, reading and writing this app's Supabase database directly. Design: `docs/prd/0010-cards.md` in the LifeOS repo.
+Даша uses Claude in the iPhone app. Her Claude gets eight tools, served by her existing LifeOS connector (no new connector to add) from Daniel's own server, reading and writing this app's Supabase database directly. Design: `docs/prd/0010-cards.md` in the LifeOS repo.
 
 | Tool | What it does |
 |---|---|
 | **cards_view** | Her decks with new and due counts; one deck's cards; a search across all decks |
 | **cards_add** | Add one or many cards; an irregular or phrasal verb made the app's way (below); duplicates skipped |
-| **cards_update** | Fix a card's text, move it to another deck, delete it. Never touches the schedule |
+| **cards_update** | Fix a card's text, move it to another deck, set flip only / flip and type, delete it. Never touches the schedule |
 | **cards_deck** | Create, rename, or delete an empty deck |
 | **cards_stats** | Due today, overdue, next 7 days; the hardest cards; days studied and % remembered in the last 30 days |
 | **cards_check** | A tidy-up report: duplicates, empty sides, swapped sides |
+| **cards_study** | The next cards to study, in the app's order (new first, then due), or only reviews, or only new words |
+| **cards_review** | Grade a card she answered (again / hard / good / easy, or undo): the app's SM-2, counted in her statistics, calendar and streak like a review in the app |
 
 The language work is Claude's own, in the app: reading words off a photo, taking a dictated list, choosing the meaning, writing the clarifier.
 
 **Duplicates.** A card is skipped when its front (with its clarifier) or its English back is already in any deck. The same word with another clarifier is added and named (*подходить (о цвете)* next to *подходить (об одежде)*), so Claude can say "you also have…".
 
 **The method, for her Claude.** A short note on how the app schedules (SM-2, what Good/Again do, why daily beats long sessions, and that a card forgotten again and again is usually a card to reword) sits in the connector's instructions, not in a seventh tool: it is a few sentences, so every conversation with the card tools has it without Claude having to fetch it.
+
+### Studying aloud (voice mode in the Claude app), since 12 Dec 2026
+Даша can study with her Claude instead of the app: Claude takes a few cards with `cards_study`, says the Russian, she answers in English aloud, Claude judges meaning and form (not accent or a speech-to-text slip), says the right answer, and grades with `cards_review` every 3–5 cards. A card is graded once a day, on her first answer; a forgotten card is asked again at the end for practice (problem 13 is why the app differs). `undo` puts back a misjudged grade. The app sees these reviews as its own: next dates, statistics, calendar, streak. Tested on her database with a temporary card, removed afterwards.
 
 ### Structured entry: the app's helpers, through Claude
 
@@ -131,7 +137,7 @@ Through Claude: `cards_add` takes `{irregular: "go"}` or `{phrasal: "give up"}` 
 **Not yet**: example sentences on cards (a new field and a small app change, shown after the card is turned so typing still checks only the answer). Waits for Daniel.
 
 ## 7. Next, in order
-*Done 6 Dec 2026: restored; full copy taken (13 decks, 516 cards, every February card present); nightly copy on; access checked (open, item 1164); Claude tools live on Даша's connector; the open app refreshes by itself; "flip only" is kept.*
+*Done 12 Dec 2026: studying aloud with her Claude (cards_study, cards_review). Done 6 Dec 2026: restored; full copy taken (13 decks, 516 cards, every February card present); nightly copy on; access checked (open, item 1164); Claude tools live on Даша's connector; the open app refreshes by itself; "flip only" is kept.*
 1. A login for the app, if Daniel decides so (problem 3).
-2. Method fixes (Hard as a pass, reviews first, a daily cap on new cards), after Daniel agrees.
+2. Method fixes (Hard as a pass, reviews first, a daily cap on new cards, a forgotten card counted as forgotten: problem 13), after Daniel agrees.
 3. Interface: after Daniel's thoughts.
