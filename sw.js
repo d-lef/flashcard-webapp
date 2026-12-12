@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flashcard-app-v44-partial-days';
+const CACHE_NAME = 'flashcard-app-v45-icon';
 const urlsToCache = [
   './',
   './css/styles.css',
@@ -12,7 +12,10 @@ const urlsToCache = [
   './js/settings.js',
   './js/translation.js',
   './js/vendor/confetti.min.js',
-  './manifest.json'
+  './manifest.json',
+  './icons/apple-touch-icon.png',
+  './icons/favicon.svg',
+  './icons/icon-192.png'
 ];
 
 self.addEventListener('install', event => {
