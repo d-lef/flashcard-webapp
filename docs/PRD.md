@@ -144,4 +144,4 @@ Through Claude: `cards_add` takes `{irregular: "go"}` or `{phrasal: "give up"}` 
 *Done 12 Dec 2026: studying aloud with her Claude (cards_study, cards_review); gap cards in the app and the tools; reviews before new cards; a forgotten card is saved as forgotten; the card type is saved on edit. Done 6 Dec 2026: restored; full copy taken (13 decks, 516 cards, every February card present); nightly copy on; access checked (open, item 1164); Claude tools live on Даша's connector; the open app refreshes by itself; "flip only" is kept.*
 1. A login for the app, if Daniel decides so (problem 3).
 2. Small app fixes and removals (proposed to Daniel 12 Dec 2026).
-3. Interface: after Daniel's thoughts.
+3. Interface: the app stays (Daniel, 12 Dec 2026). Ideas for activities, small delights and thumb-friendly controls were sent to him to pick from; the redesign follows his comments.
